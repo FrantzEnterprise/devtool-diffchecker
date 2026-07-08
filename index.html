@@ -1,0 +1,309 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Diff Checker — Frantz DevTool Suite</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#282a36;--bg2:#21222c;--surface:#44475a;--surface2:#383a4a;--text:#f8f8f2;--text2:#bd93f9;--muted:#6272a4;--accent:#bd93f9;--accent2:#ff79c6;--green:#50fa7b;--orange:#ffb86c;--red:#ff5555;--gold:#f1fa8c;--cyan:#8be9fd;--border:#44475a;--radius:10px;--font:'Inter',sans-serif;--mono:'JetBrains Mono',monospace}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--bg2)}::-webkit-scrollbar-thumb{background:var(--surface);border-radius:3px}
+.app{max-width:900px;margin:0 auto;padding:54px 12px 30px}
+.top{position:fixed;top:0;left:0;right:0;height:44px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 12px;z-index:100;gap:8px}
+.top .brand{font-weight:700;font-size:.75rem;display:flex;align-items:center;gap:4px;flex-shrink:0}
+.top .brand span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.top .links{margin-left:auto;display:flex;gap:4px}
+.top .links a{text-decoration:none;font-size:.5rem;padding:3px 7px;border-radius:4px;color:var(--muted)}
+.top .links a:hover{color:var(--text);background:var(--surface)}
+.tier{font-size:.5rem;padding:2px 8px;border-radius:8px;cursor:pointer;background:#50fa7b20;color:var(--green);font-weight:600}
+h1{font-size:1.1rem;color:var(--text2);margin-bottom:2px;display:flex;align-items:center;gap:6px}
+.sub{font-size:.65rem;color:var(--muted);margin-bottom:8px}
+.panels{display:flex;gap:8px;margin-bottom:8px}
+.panel{flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.panel .hd{display:flex;align-items:center;justify-content:space-between;padding:5px 8px;background:var(--surface);font-size:.6rem;color:var(--muted);border-bottom:1px solid var(--border)}
+.panel .hd .label{font-weight:600}
+.panel .hd button{padding:2px 6px;border-radius:3px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);cursor:pointer;font-size:.5rem}
+.panel .hd button:hover{border-color:var(--accent);color:var(--text)}
+.panel textarea{width:100%;min-height:180px;padding:7px;font-family:var(--mono);font-size:.7rem;line-height:1.5;background:var(--bg);color:var(--text);border:none;resize:vertical;outline:none}
+.panel textarea::placeholder{color:var(--muted);opacity:.4}
+.compare-bar{display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.compare-bar .btn{padding:6px 18px;border-radius:6px;border:none;background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--bg);font-size:.6rem;font-weight:700;cursor:pointer}
+.compare-bar .btn:hover{opacity:.85}
+.compare-bar .btn-sec{padding:4px 10px;border-radius:5px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.55rem;cursor:pointer}
+.compare-bar .btn-sec:hover{border-color:var(--accent)}
+.compare-bar select{padding:4px 8px;border-radius:5px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.6rem;font-family:var(--font)}
+.compare-bar label{font-size:.6rem;color:var(--muted);display:flex;align-items:center;gap:4px;cursor:pointer}
+.compare-bar input[type=checkbox]{accent-color:var(--accent)}
+.diff-output{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.diff-output .hd{display:flex;align-items:center;justify-content:space-between;padding:5px 8px;background:var(--surface);font-size:.6rem;color:var(--muted);border-bottom:1px solid var(--border)}
+.diff-output .hd .act{display:flex;gap:4px}
+.diff-output .hd .act button{padding:3px 7px;border-radius:4px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-size:.5rem}
+.diff-output .hd .act button:hover{border-color:var(--accent)}
+#diffResult{min-height:120px;padding:0;font-family:var(--mono);font-size:.72rem;line-height:1.6;overflow:auto;max-height:400px}
+.diff-line{display:flex;min-height:22px;align-items:center;padding:1px 4px}
+.diff-line .ln{min-width:32px;text-align:right;padding-right:6px;font-size:.6rem;color:var(--muted);user-select:none;flex-shrink:0}
+.diff-line .ln.add{color:var(--green)}
+.diff-line .ln.rem{color:var(--red)}
+.diff-line .content{padding-left:6px;flex:1;white-space:pre-wrap;word-break:break-all}
+.diff-line.add{background:rgba(80,250,123,.12)}
+.diff-line.rem{background:rgba(255,85,85,.12)}
+.diff-line.keep{background:transparent}
+.diff-line.keep .content{color:var(--text)}
+.diff-line.add .content{color:var(--green)}
+.diff-line.rem .content{color:var(--red)}
+.diff-stats{display:flex;gap:8px;padding:4px 8px;background:var(--bg);border-top:1px solid var(--border);font-size:.55rem;color:var(--muted)}
+.diff-stats span{padding:2px 6px;border-radius:4px}
+.diff-stats .add{color:var(--green);background:rgba(80,250,123,.1)}
+.diff-stats .rem{color:var(--red);background:rgba(255,85,85,.1)}
+.diff-stats .same{color:var(--muted);background:var(--surface)}
+@media(max-width:600px){.panels{flex-direction:column}}
+footer{text-align:center;padding:14px;font-size:.55rem;color:var(--muted);border-top:1px solid var(--border);margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+footer a{color:var(--muted);text-decoration:none}
+footer a:hover{color:var(--accent)}
+</style>
+</head><body>
+<div class="top">
+<div class="brand">🏳️ <span>Diff Checker</span></div>
+<div class="links">
+<a href="https://frantzenterprise.github.io/devtool-suite/">Hub</a>
+<a href="https://frantzenterprise.github.io/devtool-suite/pricing.html">Pricing</a>
+</div>
+<span class="tier" id="tierBadge" onclick="cycleTier()">🆓 Free</span>
+</div>
+<div class="app">
+<h1>🏳️ Diff Checker</h1>
+<p class="sub">Compare two texts side by side. See what changed — additions in green, removals in red. All client-side.</p>
+
+<div class="panels">
+<div class="panel">
+<div class="hd"><span class="label">📄 Original</span><button onclick="document.getElementById('origInput').value='';document.getElementById('origInput').focus()">✕</button></div>
+<textarea id="origInput" placeholder="Paste the original text here..." spellcheck="false">Hello world
+This is line two
+This is line three
+This is line four
+This is line five</textarea>
+</div>
+<div class="panel">
+<div class="hd"><span class="label">📄 Changed</span><button onclick="document.getElementById('newInput').value='';document.getElementById('newInput').focus()">✕</button></div>
+<textarea id="newInput" placeholder="Paste the changed text here..." spellcheck="false">Hello world
+This is line two MODIFIED
+This is line three
+This is line four
+This is line five
+This is a new line six</textarea>
+</div>
+</div>
+
+<div class="compare-bar">
+<button class="btn" onclick="diff()">🏳️ Compare</button>
+<button class="btn-sec" onclick="swap()">↔️ Swap</button>
+<button class="btn-sec" onclick="loadSample()">📋 Sample</button>
+<button class="btn-sec" onclick="clearAll()">✕ Clear</button>
+<select id="diffMode"><option value="lines">Line diff</option><option value="words">Word diff</option><option value="chars">Char diff</option></select>
+<label><input type="checkbox" id="ignoreCase" checked> Ignore case</label>
+</div>
+
+<div class="diff-output">
+<div class="hd">
+<span>Diff Result</span>
+<div class="act">
+<button onclick="copyDiff()" id="copyBtn">📋 Copy</button>
+<button onclick="clearDiff()">✕ Clear</button>
+</div>
+</div>
+<div id="diffResult"><div class="diff-line keep"><div class="content" style="padding:8px;color:var(--muted);font-size:.65rem">Click Compare to see the difference.</div></div></div>
+<div class="diff-stats" id="diffStats">
+<span class="same">Same: 0</span>
+<span class="add">Added: 0</span>
+<span class="rem">Removed: 0</span>
+<span class="same">Changed: 0</span>
+</div>
+</div>
+</div>
+
+<footer>
+<a href="https://frantzenterprise.github.io/devtool-suite/">Hub</a> ·
+<a href="https://frantzenterprise.github.io/devtool-suite/pricing.html">Pricing</a> ·
+<a href="https://frantzenterprise.github.io/devtool-suite/privacy.html">Privacy</a> ·
+<a href="https://frantzenterprise.github.io/devtool-suite/terms.html">Terms</a> ·
+⚡ Powered by Frantz Enterprise
+</footer>
+
+<script>
+let tier='free'
+
+function diff(){
+const a=document.getElementById('origInput').value
+const b=document.getElementById('newInput').value
+const mode=document.getElementById('diffMode').value
+const ic=document.getElementById('ignoreCase').checked
+const res=document.getElementById('diffResult')
+
+if(!a&&!b){res.innerHTML='<div class="diff-line keep"><div class="content" style="padding:8px;color:var(--muted);font-size:.65rem">Paste text in both panels first.</div></div>';return}
+
+if(mode==='lines')computeLineDiff(a,b,ic,res)
+else if(mode==='words')computeWordDiff(a,b,ic,res)
+else computeCharDiff(a,b,ic,res)
+}
+
+function computeLineDiff(a,b,ic,res){
+const linesA=(a||'').split('\n')
+const linesB=(b||'').split('\n')
+const maxLen=Math.max(linesA.length,linesB.length)
+let html=''
+let same=0,add=0,rem=0,changed=0
+
+for(let i=0;i<maxLen;i++){
+const la=linesA[i]||''
+const lb=linesB[i]||''
+const ca=ic?la.toLowerCase():la
+const cb=ic?lb.toLowerCase():lb
+
+if(i<linesA.length&&i<linesB.length&&ca===cb){
+html+=`<div class="diff-line keep"><span class="ln">${i+1}</span><span class="ln">${i+1}</span><span class="content">${esc(la)}</span></div>`
+same++
+}else{
+if(i<linesA.length){
+html+=`<div class="diff-line rem"><span class="ln">${i+1}</span><span class="ln"></span><span class="content">${esc(la)}</span></div>`
+rem++
+}
+if(i<linesB.length){
+html+=`<div class="diff-line add"><span class="ln"></span><span class="ln">${i+1}</span><span class="content">${esc(lb)}</span></div>`
+add++
+}
+if(i<linesA.length&&i<linesB.length)changed++
+}
+}
+res.innerHTML=html||'<div class="diff-line keep"><div class="content" style="padding:8px;color:var(--muted);font-size:.65rem">No differences found.</div></div>'
+document.getElementById('diffStats').innerHTML=`
+<span class="same">Same: ${same}</span>
+<span class="add">Added: ${add}</span>
+<span class="rem">Removed: ${rem}</span>
+<span class="same">Changed: ${changed}</span>`
+}
+
+function computeWordDiff(a,b,ic,res){
+const wordsA=(a||'').split(/(\s+)/).filter(w=>w!=='')
+const wordsB=(b||'').split(/(\s+)/).filter(w=>w!=='')
+const maxLen=Math.max(wordsA.length,wordsB.length)
+let html=''
+let same=0,add=0,rem=0,changed=0
+
+for(let i=0;i<maxLen;i++){
+const wa=wordsA[i]||''
+const wb=wordsB[i]||''
+const ca=ic?wa.toLowerCase():wa
+const cb=ic?wb.toLowerCase():wb
+
+if(i<wordsA.length&&i<wordsB.length&&ca===cb){
+html+=`<div class="diff-line keep"><span class="ln">${i+1}</span><span class="ln">${i+1}</span><span class="content">${esc(wa)}</span></div>`
+same++
+}else{
+if(i<wordsA.length){
+html+=`<div class="diff-line rem"><span class="ln">${i+1}</span><span class="ln"></span><span class="content">${esc(wa)}</span></div>`
+rem++
+}
+if(i<wordsB.length){
+html+=`<div class="diff-line add"><span class="ln"></span><span class="ln">${i+1}</span><span class="content">${esc(wb)}</span></div>`
+add++
+}
+if(i<wordsA.length&&i<wordsB.length)changed++
+}
+}
+res.innerHTML=html||'<div class="diff-line keep"><div class="content" style="padding:8px;color:var(--muted);font-size:.65rem">No differences found.</div></div>'
+document.getElementById('diffStats').innerHTML=`
+<span class="same">Same: ${same}</span>
+<span class="add">Added: ${add}</span>
+<span class="rem">Removed: ${rem}</span>
+<span class="same">Changed: ${changed}</span>`
+}
+
+function computeCharDiff(a,b,ic,res){
+const ca=ic?a.toLowerCase():a
+const cb=ic?b.toLowerCase():b
+const maxLen=Math.max(ca.length,cb.length)
+let html=''
+let same=0,add=0,rem=0
+
+for(let i=0;i<maxLen;i++){
+const cha=ca[i]||''
+const chb=cb[i]||''
+if(i<ca.length&&i<cb.length&&cha===chb){
+if(i===0||html.endsWith('same"'))html+=cha
+else{html+=`</div><div class="diff-line keep"><span class="ln">${i+1}</span><span class="ln">${i+1}</span><span class="content">`;html+=esc(cha)}
+same++
+}else{
+if(i<ca.length){
+if(!html.endsWith('rem"')){html+=`</div><div class="diff-line rem"><span class="ln">${i+1}</span><span class="ln"></span><span class="content">`}
+html+=esc(cha);rem++
+}
+if(i<cb.length){
+if(!html.endsWith('add"')){html+=`</div><div class="diff-line add"><span class="ln"></span><span class="ln">${i+1}</span><span class="content">`}
+html+=esc(chb);add++
+}
+}
+}
+html+='</div>'
+res.innerHTML=html||'<div class="diff-line keep"><div class="content" style="padding:8px;color:var(--muted);font-size:.65rem">No differences found.</div></div>'
+document.getElementById('diffStats').innerHTML=`
+<span class="same">Same: ${same}</span>
+<span class="add">Added: ${add}</span>
+<span class="rem">Removed: ${rem}</span>`
+}
+
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+function swap(){
+const a=document.getElementById('origInput').value
+const b=document.getElementById('newInput').value
+document.getElementById('origInput').value=b
+document.getElementById('newInput').value=a
+diff()
+}
+
+function loadSample(){
+document.getElementById('origInput').value=`Hello world
+This is line two
+This is line three
+This is line four
+This is line five`
+
+document.getElementById('newInput').value=`Hello world
+This is line two MODIFIED
+This is line three
+This is line four
+This is line five
+This is a new line six`
+diff()
+}
+
+function clearAll(){
+document.getElementById('origInput').value=''
+document.getElementById('newInput').value=''
+clearDiff()
+}
+
+function clearDiff(){
+document.getElementById('diffResult').innerHTML='<div class="diff-line keep"><div class="content" style="padding:8px;color:var(--muted);font-size:.65rem">Click Compare to see the difference.</div></div>'
+document.getElementById('diffStats').innerHTML='<span class="same">Same: 0</span><span class="add">Added: 0</span><span class="rem">Removed: 0</span><span class="same">Changed: 0</span>'
+}
+
+function copyDiff(){
+const t=document.getElementById('diffResult').textContent
+if(!t||t.includes('Click Compare'))return
+navigator.clipboard.writeText(t).then(()=>{
+document.getElementById('copyBtn').textContent='✅ Copied!'
+setTimeout(()=>document.getElementById('copyBtn').textContent='📋 Copy',2000)
+})
+}
+
+function cycleTier(){
+const tiers=['free','pro','team'];const i=tiers.indexOf(tier);tier=tiers[(i+1)%3]
+const b=document.getElementById('tierBadge')
+const m={free:{t:'🆓 Free',c:'#50fa7b'},pro:{t:'⚡ Pro',c:'#ff79c6'},team:{t:'🏢 Team',c:'#ffb86c'}}
+b.textContent=m[tier].t;b.style.color=m[tier].c;b.style.background=m[tier].c+'20'
+}
+
+document.addEventListener('DOMContentLoaded',()=>loadSample())
+</script>
+</body></html>
